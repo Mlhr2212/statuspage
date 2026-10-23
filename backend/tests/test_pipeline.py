@@ -2,40 +2,13 @@
 
 from datetime import UTC, datetime, timedelta
 
-import aiohttp
-import arq
-import pytest_asyncio
 from sqlalchemy import select
 
 from app.models import CheckResult, Monitor
 from app.scheduler import enqueue_due
 from app.services import get_redis
-from app.services.ssrf import ValidatingResolver
 from app.worker import run_check
 from tests.conftest import make_user
-
-
-@pytest_asyncio.fixture
-async def check_ctx():
-    """Worker ctx equivalent: SSRF-guarded session that permits private
-    ranges ONLY because targets are local test servers."""
-    import os
-
-    from arq.connections import RedisSettings
-
-    from app.config import get_settings
-
-    settings = get_settings()
-    settings.check_allow_private_networks = True  # test-only escape hatch
-    session = aiohttp.ClientSession(
-        connector=aiohttp.TCPConnector(resolver=ValidatingResolver(allow_private=True), use_dns_cache=False),
-        trust_env=False,
-    )
-    arq_pool = await arq.create_pool(RedisSettings.from_dsn(os.environ.get("REDIS_URL", "redis://localhost:6379/0")))
-    yield {"arq": arq_pool, "check_http": session}
-    await session.close()
-    await arq_pool.aclose()
-    settings.check_allow_private_networks = False
 
 
 async def _due_monitor(db, **kw) -> Monitor:

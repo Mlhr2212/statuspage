@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import get_settings
 from app.db import get_db
 from app.deps import get_current_user
 from app.models import CheckResult, Incident, IncidentEvent, Monitor, User
@@ -53,7 +54,7 @@ async def create_monitor(
     # Fail fast on obviously invalid/unroutable destinations. DNS is only
     # checked at run time; here we validate scheme/shape/port.
     try:
-        parse_and_validate_url(body.url)
+        parse_and_validate_url(body.url, allow_private=get_settings().check_allow_private_networks)
     except SSRFError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
 
@@ -177,7 +178,7 @@ async def update_monitor(
         )
     if "url" in data:
         try:
-            parse_and_validate_url(data["url"])
+            parse_and_validate_url(data["url"], allow_private=get_settings().check_allow_private_networks)
         except SSRFError as exc:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
 

@@ -1,18 +1,23 @@
 import os
 from collections.abc import AsyncGenerator
 
+import aiohttp
+import arq
 import pytest_asyncio
 from aiohttp import web
 from aiohttp.test_utils import TestServer
+from arq.connections import RedisSettings
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
+from app.config import get_settings
 from app.db import get_db
 from app.main import app
 from app.models import User
 from app.security import hash_password
 from app.services import get_redis
+from app.services.ssrf import ValidatingResolver
 
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL") or os.environ["DATABASE_URL"]
 
@@ -102,6 +107,23 @@ async def signup_and_login(client: AsyncClient, email: str, password: str = "pas
 async def authed(client):
     await signup_and_login(client, "owner@example.com")
     return client
+
+
+@pytest_asyncio.fixture
+async def check_ctx():
+    """Worker ctx equivalent: SSRF-guarded session that permits private
+    ranges ONLY because targets are local test servers."""
+    settings = get_settings()
+    settings.check_allow_private_networks = True  # test-only escape hatch
+    session = aiohttp.ClientSession(
+        connector=aiohttp.TCPConnector(resolver=ValidatingResolver(allow_private=True), use_dns_cache=False),
+        trust_env=False,
+    )
+    arq_pool = await arq.create_pool(RedisSettings.from_dsn(os.environ.get("REDIS_URL", "redis://localhost:6379/0")))
+    yield {"arq": arq_pool, "check_http": session}
+    await session.close()
+    await arq_pool.aclose()
+    settings.check_allow_private_networks = False
 
 
 # ---- local target server for checker tests ----
