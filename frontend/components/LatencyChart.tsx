@@ -78,7 +78,9 @@ export default function LatencyChart({ points, range }: { points: LatencyPoint[]
             fillOpacity={0.06}
             connectNulls={false}
             dot={false}
-            isAnimationActive={false}
+            isAnimationActive={true}
+            animationDuration={350}
+            animationEasing="ease-out"
           />
         </AreaChart>
       </ResponsiveContainer>

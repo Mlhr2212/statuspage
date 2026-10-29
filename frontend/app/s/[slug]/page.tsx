@@ -28,6 +28,13 @@ const OVERALL = {
   unknown: { label: "Status unknown", icon: HelpCircle, cls: "bg-zinc-400" },
 } as const;
 
+function tileCls(pct: number | null): string {
+  if (pct === null) return "bg-zinc-50 text-zinc-500";
+  if (pct >= 99.9) return "bg-emerald-50 text-emerald-800";
+  if (pct >= 98) return "bg-amber-50 text-amber-800";
+  return "bg-red-50 text-red-800";
+}
+
 const MONITOR_STATE: Record<string, { label: string; cls: string }> = {
   up: { label: "Operational", cls: "text-emerald-600" },
   down: { label: "Down", cls: "text-red-600" },
@@ -44,7 +51,7 @@ export default async function PublicStatusPage({ params }: { params: { slug: str
   const OverallIcon = overall.icon;
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
+    <div className="anim-in-slow mx-auto max-w-2xl px-4 py-12 sm:px-6">
       <header className="text-center">
         <h1 className="text-2xl font-semibold tracking-tight">{page.title}</h1>
         {page.description && <p className="mt-2 text-sm text-zinc-500">{page.description}</p>}
@@ -54,6 +61,11 @@ export default async function PublicStatusPage({ params }: { params: { slug: str
         <OverallIcon className="h-5 w-5" aria-hidden />
         <span className="text-lg font-semibold">{overall.label}</span>
       </div>
+      {page.overall_state === "outage" && (
+        <div className="anim-in mt-3 rounded-md border border-red-200 bg-red-50 px-4 py-2.5 text-center text-sm text-red-800">
+          An incident is currently affecting one or more components. Updates appear below as checks recover.
+        </div>
+      )}
 
       <section aria-label="Monitors" className="mt-8">
         <ul className="card divide-y divide-zinc-100">
@@ -82,9 +94,9 @@ export default async function PublicStatusPage({ params }: { params: { slug: str
                 </div>
                 <div className="mt-3 grid grid-cols-3 gap-2 text-center">
                   {(["24h", "7d", "30d"] as const).map((k) => (
-                    <div key={k} className="rounded-md bg-zinc-50 py-1.5">
-                      <div className="text-[10px] font-medium uppercase tracking-wide text-zinc-400">{k}</div>
-                      <div className="font-mono text-sm text-zinc-800">
+                    <div key={k} className={`rounded-md py-1.5 ${tileCls(m.uptime[k])}`}>
+                      <div className="text-[10px] font-medium uppercase tracking-wide opacity-60">{k}</div>
+                      <div className="font-mono text-sm">
                         {m.uptime[k] === null ? "no data" : fmtPct(m.uptime[k])}
                       </div>
                     </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Gauge, Plus } from "lucide-react";
+import { ChevronRight, Gauge, Plus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import AuthGate from "@/components/AuthGate";
@@ -129,11 +129,12 @@ function Dashboard() {
         </div>
       ) : (
         <div className="card divide-y divide-zinc-100">
-          {visible.map((m) => (
+          {visible.map((m, i) => (
             <Link
               key={m.id}
               href={`/monitors/${m.id}`}
-              className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3.5 hover:bg-zinc-50"
+              className="group anim-fade flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3.5 transition-colors duration-150 hover:bg-zinc-50"
+              style={{ animationDelay: `${Math.min(i, 10) * 25}ms` }}
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
@@ -158,6 +159,10 @@ function Dashboard() {
                   <div className="text-sm text-zinc-800">{relativeTime(m.last_checked_at)}</div>
                 </div>
                 <StatusBadge state={displayState(m)} />
+                <ChevronRight
+                  className="h-4 w-4 -translate-x-1 text-zinc-300 opacity-0 transition-all duration-150 group-hover:translate-x-0 group-hover:text-zinc-400 group-hover:opacity-100"
+                  aria-hidden
+                />
               </div>
             </Link>
           ))}

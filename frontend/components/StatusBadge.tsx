@@ -49,12 +49,16 @@ export default function StatusBadge({
   return (
     <span
       className={clsx(
-        "inline-flex items-center gap-1.5 rounded-full font-medium ring-1 ring-inset",
+        "inline-flex items-center gap-1.5 rounded-full font-medium ring-1 ring-inset transition-colors duration-150",
         size === "sm" ? "px-2 py-0.5 text-xs" : "px-2.5 py-1 text-sm",
         c.classes,
       )}
     >
-      <Icon className={size === "sm" ? "h-3 w-3" : "h-3.5 w-3.5"} aria-hidden />
+      {effective === "down" ? (
+        <span className="pulse-dot flex h-1.5 w-1.5 rounded-full bg-red-500 text-red-500" aria-hidden />
+      ) : (
+        <Icon className={size === "sm" ? "h-3 w-3" : "h-3.5 w-3.5"} aria-hidden />
+      )}
       {label}
     </span>
   );

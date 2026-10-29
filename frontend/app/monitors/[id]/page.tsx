@@ -16,9 +16,16 @@ import type { CheckResult, DisplayState, Incident, LatencySeries, Monitor, Monit
 
 type Range = "24h" | "7d" | "30d";
 
-function StatCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
+function uptimeTone(pct: number | null): string {
+  if (pct === null) return "border-l-zinc-300";
+  if (pct >= 99.9) return "border-l-emerald-500";
+  if (pct >= 98) return "border-l-amber-400";
+  return "border-l-red-500";
+}
+
+function StatCard({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: string }) {
   return (
-    <div className="card p-4">
+    <div className={`card border-l-4 p-4 ${tone ?? "border-l-transparent"}`}>
       <div className="text-xs font-medium uppercase tracking-wide text-zinc-400">{label}</div>
       <div className="mt-1 font-mono text-lg font-semibold text-zinc-900">{value}</div>
       {sub && <div className="mt-0.5 text-xs text-zinc-400">{sub}</div>}
@@ -142,7 +149,7 @@ function Detail() {
       </div>
 
       {stats.stale && (
-        <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-800" role="alert">
+        <div className="anim-in mb-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-800" role="alert">
           No check has completed recently — the scheduler or worker may be lagging. Last state below is stale,
           not a confirmed outage.
         </div>
@@ -153,6 +160,7 @@ function Detail() {
           <StatCard
             key={k}
             label={`Uptime · ${k}`}
+            tone={uptimeTone(w[k].uptime_pct)}
             value={w[k].uptime_pct === null ? "no data" : fmtPct(w[k].uptime_pct)}
             sub={
               w[k].samples === 0

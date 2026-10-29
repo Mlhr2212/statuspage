@@ -4,32 +4,40 @@
 
 :root {
   color-scheme: light;
+  /* Shared motion tokens */
+  --dur-fast: 140ms;
+  --dur-med: 240ms;
+  --dur-slow: 380ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
 }
 
 body {
   @apply bg-zinc-50 text-zinc-900 antialiased;
 }
 
-/* Focus visibility for keyboard users */
 :focus-visible {
   @apply outline-none ring-2 ring-zinc-900 ring-offset-2 ring-offset-zinc-50;
 }
 
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn:active:not(:disabled) {
+    transform: scale(0.97);
   }
   .btn-primary {
-    @apply btn bg-zinc-900 text-white hover:bg-zinc-800;
+    @apply btn bg-zinc-900 text-white hover:bg-zinc-700 active:bg-zinc-800;
   }
   .btn-secondary {
-    @apply btn border border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-100;
+    @apply btn border border-zinc-300 bg-white text-zinc-800 hover:border-zinc-400 hover:bg-zinc-50;
   }
   .btn-danger {
-    @apply btn border border-red-300 bg-white text-red-700 hover:bg-red-50;
+    @apply btn border border-red-200 bg-white text-red-700 hover:border-red-300 hover:bg-red-50;
   }
   .input {
-    @apply w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 placeholder-zinc-400 focus:border-zinc-500 focus:ring-1 focus:ring-zinc-500 disabled:bg-zinc-100;
+    @apply w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 placeholder-zinc-400 transition-colors duration-150 focus:border-zinc-500 focus:ring-1 focus:ring-zinc-500 disabled:bg-zinc-100;
   }
   .label {
     @apply mb-1 block text-sm font-medium text-zinc-700;
@@ -42,5 +50,104 @@ body {
   }
   .td {
     @apply px-4 py-3 text-sm text-zinc-800;
+  }
+}
+
+@layer utilities {
+  /* View/element entrances — translate+fade only, cheap to composite */
+  .anim-in {
+    animation: anim-in var(--dur-med) var(--ease-out) both;
+  }
+  .anim-in-slow {
+    animation: anim-in var(--dur-slow) var(--ease-out) both;
+  }
+  .anim-fade {
+    animation: anim-fade var(--dur-med) var(--ease-out) both;
+  }
+  .anim-pop {
+    animation: anim-pop var(--dur-med) var(--ease-out) both;
+  }
+
+  /* Skeleton shimmer — a left-right sheen reads as "loading", not "broken" */
+  .shimmer {
+    @apply relative overflow-hidden bg-zinc-200;
+  }
+  .shimmer::after {
+    content: "";
+    @apply absolute inset-0 -translate-x-full;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+    animation: shimmer 1.4s infinite;
+  }
+
+  /* Incident pulse — draws the eye to the one state that needs it */
+  .pulse-dot {
+    @apply relative;
+  }
+  .pulse-dot::after {
+    content: "";
+    @apply absolute inset-0 rounded-full;
+    animation: pulse-ring 1.8s var(--ease-out) infinite;
+    box-shadow: 0 0 0 0 currentColor;
+  }
+}
+
+@keyframes anim-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes anim-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes anim-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgb(239 68 68 / 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgb(239 68 68 / 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgb(239 68 68 / 0);
+  }
+}
+
+/* Motion is feedback, not decoration — honor the OS preference fully. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

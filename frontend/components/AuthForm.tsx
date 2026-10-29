@@ -37,7 +37,7 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
           </span>
           <span className="text-lg font-semibold tracking-tight">StatusPage</span>
         </div>
-        <div className="card p-6">
+        <div className="card anim-pop p-6">
           <h1 className="text-base font-semibold">{isSignup ? "Create your account" : "Sign in"}</h1>
           <form onSubmit={submit} className="mt-4 space-y-4">
             {isSignup && (
