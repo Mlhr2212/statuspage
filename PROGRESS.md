@@ -42,3 +42,16 @@ Deploy approach: local Compose verification + Render runbook (no cloud creds ava
 - Stale = no check for 3× interval → UI "Unknown/Stale", never "down". Missed job ≠ failure.
 - Pause: worker drops queued slots, history kept. Delete: soft-delete, open incident auto-resolved with marker event. Edit url/interval/expected: counters reset, next_due_at=now.
 - Rate limits: auth 10/min/IP + login 20/h/account; monitor writes 60/min; preview-check 10/min; public reads 120/min/IP.
+
+## 2026-11-18 — resumed
+
+- Notification verify path complete: token delivered to target on channel
+  create (email via SMTP / Slack webhook post), resend endpoint, 6 new tests.
+- Live Docker smoke PASSED: signup → monitor → pending→up (real 200/51ms
+  checks) → httpbin/500 monitor → down after exactly 2 fails → incident
+  opened with event timeline → public /s/<slug> live without auth, no URL leak.
+- Frontend is on :3000 now (previous squatter gone). ALLOWED_ORIGINS matches.
+- README + docs/DEPLOY.md (Render/Vercel) + docs/OPERATIONS.md written.
+- Commit history rewritten: all commits authored by Mlhr2212, no Devin
+  trailers. Repo still local-only, next step is private GitHub push.
+- Remaining: push + green CI, then staging deploy when accounts are ready.

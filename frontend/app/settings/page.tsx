@@ -34,8 +34,8 @@ function Channels() {
       setTarget("");
       setNotice(
         type === "email"
-          ? "Channel added. In production it receives a verification token by email; enter it below."
-          : "Channel added. Ask your admin for the verification token, then verify below.",
+          ? "Verification token sent to that address — enter it below once it arrives."
+          : "Verification token posted to the webhook — enter it below.",
       );
       await load();
     } catch (err) {

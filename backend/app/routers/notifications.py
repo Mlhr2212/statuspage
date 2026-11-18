@@ -1,3 +1,4 @@
+import logging
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -9,7 +10,10 @@ from app.deps import get_current_user
 from app.models import NotificationChannel, NotificationDelivery, User
 from app.schemas import NotificationChannelIn, NotificationChannelOut
 from app.security import new_verify_token
+from app.services.notifications import send_verification
 from app.services.ratelimit import user_rate_limit
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/notification-channels", tags=["notifications"])
 
@@ -48,6 +52,44 @@ async def create_channel(
     db.add(ch)
     await db.commit()
     await db.refresh(ch)
+    # Best-effort: the channel exists even if delivery fails (e.g. SMTP not
+    # configured) — the user can retry via the resend endpoint.
+    try:
+        await send_verification(None, ch)
+    except Exception:
+        logger.warning("verification send failed", extra={"channel_id": str(ch.id)})
+    return NotificationChannelOut.model_validate(ch)
+
+
+@router.post("/{channel_id}/resend-verification")
+async def resend_verification(
+    channel_id: UUID,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> NotificationChannelOut:
+    await _write_limit(str(user.id))
+    ch = (
+        await db.execute(
+            select(NotificationChannel).where(
+                NotificationChannel.id == channel_id,
+                NotificationChannel.user_id == user.id,
+            )
+        )
+    ).scalar_one_or_none()
+    if ch is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Channel not found")
+    if ch.verified:
+        return NotificationChannelOut.model_validate(ch)
+    if not ch.verify_token:
+        ch.verify_token = new_verify_token()
+        await db.commit()
+    try:
+        await send_verification(None, ch)
+    except Exception as exc:
+        raise HTTPException(
+            status.HTTP_502_BAD_GATEWAY,
+            "Could not deliver verification — check channel configuration or try later",
+        ) from exc
     return NotificationChannelOut.model_validate(ch)
 
 
